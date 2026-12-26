@@ -9,8 +9,8 @@ export interface NotionPage {
 export interface NotionApi {
   /** DB 속성 이름 → 종류와 선택지 */
   getSchema(): Promise<Record<string, { type: string; options: string[] }>>;
-  /** 상태가 "발행"인 글만 가져온다. 결과가 완전하지 않으면 오류를 던진다. */
-  listPublished(statusType: 'status' | 'select'): Promise<NotionPage[]>;
+  /** 상태가 "발행"인 글을 `properties`에 적은 속성과 함께 가져온다. 결과가 완전하지 않으면 오류를 던진다. */
+  listPublished(statusType: 'status' | 'select', properties: string[]): Promise<NotionPage[]>;
   getPage(id: string): Promise<NotionPage>;
   getMarkdown(id: string): Promise<{ markdown: string; warnings: string[] }>;
 }

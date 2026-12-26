@@ -37,7 +37,7 @@ const OPTIONAL_TYPES: Record<string, string[]> = {
 const CTF_FIELDS = ['web', 'pwn', 'rev', 'crypto', 'forensics', 'misc'];
 
 /** DB 속성 이름이나 상태 이름을 바꾸면 여기서 멈춘다. 글이 잘못 지워지는 일을 막는 첫 단계다. */
-export function checkSchema(schema: Record<string, { type: string; options: string[] }>): { statusType: 'status' | 'select'; warnings: string[] } {
+export function checkSchema(schema: Record<string, { type: string; options: string[] }>): { statusType: 'status' | 'select'; usable: string[]; warnings: string[] } {
   const problems = Object.entries(TYPES)
     .filter(([name, types]) => !types.includes(schema[name]?.type ?? ''))
     .map(([name]) => name);
@@ -48,7 +48,9 @@ export function checkSchema(schema: Record<string, { type: string; options: stri
   if (missing.length) throw new SyncError(`상태 속성에 선택지가 없습니다: ${missing.join(', ')}. 이름을 되돌려 주세요.`);
   const skipped = Object.entries(OPTIONAL_TYPES).filter(([name, types]) => !types.includes(schema[name]?.type ?? '')).map(([name]) => name);
   const warnings = skipped.length ? [`없거나 종류가 바뀌어 건너뛴 선택 속성: ${skipped.join(', ')}`] : [];
-  return { statusType: schema['상태']!.type as 'status' | 'select', warnings };
+  // DB에 없는 이름을 요청하면 Notion이 오류를 내므로 쓸 수 있는 속성만 고른다.
+  const usable = [...Object.keys(TYPES), ...Object.keys(OPTIONAL_TYPES)].filter((name) => !skipped.includes(name));
+  return { statusType: schema['상태']!.type as 'status' | 'select', usable, warnings };
 }
 
 /** 어떤 종류든 글자 하나 또는 목록으로 읽는다. */

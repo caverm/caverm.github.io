@@ -43,20 +43,27 @@ export function createNotionApi(options: { token: string; dataSourceId: string; 
       );
     },
 
-    async listPublished(statusType) {
+    async listPublished(statusType, properties) {
       const pages = new Map<string, NotionPage>();
       let start_cursor: string | undefined;
       do {
         const res: any = await notion.dataSources.query({
           data_source_id,
           filter: { property: '상태', [statusType]: { equals: '발행' } } as any,
+          // 2026-12-01 버전부터는 이름을 적은 속성만 온다. 적지 않으면 제목만 온다.
+          filter_properties: properties,
           page_size: 100,
           ...(start_cursor && { start_cursor }),
         });
         if (!Array.isArray(res.results) || res.request_status?.type === 'incomplete' || pages.size >= DATA_SOURCE_LIMIT) {
           throw new SyncError('Notion이 글 목록을 끝까지 주지 않았습니다. 아무것도 바꾸지 않고 멈춥니다.');
         }
-        for (const page of res.results) if (page.object === 'page' && page.properties) pages.set(normalizeId(page.id), page);
+        for (const page of res.results) {
+          if (page.object !== 'page' || !page.properties) continue;
+          const absent = properties.filter((name) => !(name in page.properties));
+          if (absent.length) throw new SyncError(`Notion이 요청한 속성을 보내지 않았습니다: ${absent.join(', ')}. 아무것도 바꾸지 않고 멈춥니다.`);
+          pages.set(normalizeId(page.id), page);
+        }
         if (res.has_more && !res.next_cursor) throw new SyncError('Notion 글 목록의 다음 쪽 정보가 없습니다. 아무것도 바꾸지 않고 멈춥니다.');
         start_cursor = res.has_more ? res.next_cursor : undefined;
       } while (start_cursor);

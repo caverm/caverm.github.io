@@ -14,9 +14,18 @@ const rich = (t: string) => ({ type: 'rich_text', rich_text: t ? [{ plain_text: 
 const pick = (name?: string) => ({ type: 'select', select: name ? { name } : null });
 
 interface Fake { n: number; slug: string; status?: string; title?: string; markdown?: string; props?: Record<string, unknown>; in_trash?: boolean }
+const multi = (...names: string[]) => ({ type: 'multi_select', multi_select: names.map((name) => ({ name })) });
+const date = (start?: string) => ({ type: 'date', date: start ? { start } : null });
+/** 실제 Notion처럼 비어 있는 속성도 모두 들어 있다. */
+const BLANK = {
+  '대표 이미지': { type: 'files', files: [] }, 대회명: rich(''), 분야: pick(), 난이도: pick(), '사용 도구': multi(), 출처: rich(''),
+  '원문 링크': { type: 'url', url: null }, '원문 날짜': date(), '사고 시기': date(), 업종: pick(), '공격 유형': multi(), '관련 CVE': rich(''),
+  기준명: pick(), 조항: rich(''), '기준 시행일': date(),
+};
 const page = (p: Fake) => ({
   object: 'page', id: id(p.n), in_trash: p.in_trash ?? false, is_archived: false,
   properties: {
+    ...BLANK,
     제목: { type: 'title', title: [{ plain_text: p.title ?? `글 ${p.n}` }] },
     slug: rich(p.slug), 상태: { type: 'status', status: { name: p.status ?? '발행' } }, 카테고리: pick('CTF 풀이'),
     작성일: { type: 'date', date: { start: '2026-12-01' } }, 요약: rich('요약'), 태그: { type: 'multi_select', multi_select: [{ name: 'xss' }] },
@@ -28,6 +37,8 @@ const schema = {
     제목: { type: 'title', title: {} }, slug: { type: 'rich_text', rich_text: {} }, 카테고리: { type: 'select', select: { options: [] } },
     작성일: { type: 'date', date: {} }, 요약: { type: 'rich_text', rich_text: {} },
     상태: { type: 'status', status: { options: [{ name: '초안' }, { name: '발행' }, { name: '내림' }] } },
+    태그: { type: 'multi_select', multi_select: { options: [] } },
+    ...Object.fromEntries(Object.entries(BLANK).map(([name, { type }]) => [name, { type, [type]: {} }])),
   } as Record<string, any>,
 };
 
@@ -52,8 +63,12 @@ function world(t: TestContext) {
     state.requests.push({ url, headers: init?.headers, body });
     const hit = state.intercept?.(url);
     if (hit) return hit;
-    if (url.endsWith('/query')) {
-      const all = state.pages.filter((p) => (p.status ?? '발행') === body.filter.status.equals && !p.in_trash).map(page);
+    if (url.includes('/query')) {
+      // 2026-12-01부터 목록에는 요청한 속성만 온다. 요청이 없으면 제목만, DB에 없는 이름이면 오류다.
+      const wanted = new URL(url).searchParams.getAll('filter_properties');
+      if (wanted.some((name) => !(name in state.schema.properties))) return error(400, 'validation_error');
+      const all = state.pages.filter((p) => (p.status ?? '발행') === body.filter.status.equals && !p.in_trash).map(page)
+        .map((p) => ({ ...p, properties: Object.fromEntries(Object.entries(p.properties).filter(([name]) => (wanted.length ? wanted : ['제목']).includes(name))) }));
       const from = Number(body.start_cursor ?? 0);
       const more = from + state.pageSize < all.length;
       return json({ object: 'list', results: all.slice(from, from + state.pageSize), has_more: more, next_cursor: more ? String(from + state.pageSize) : null });
@@ -84,7 +99,7 @@ test('발행 글만 가져오고 초안은 요청도, 저장도, 기록도 하�
   assert.deepEqual(w.files(), ['legacy.md', 'one.md']);
   assert.ok(!w.state.requests.some((q) => q.url.replace(/-/g, '').includes(raw(2))));
   assert.doesNotMatch(w.state.logs.join(), /비밀|secret-draft/);
-  const query = w.state.requests.find((q) => q.url.endsWith('/query'))!;
+  const query = w.state.requests.find((q) => q.url.includes('/query'))!;
   assert.deepEqual(query.body.filter, { property: '상태', status: { equals: '발행' } });
   assert.equal(new Headers(query.headers).get('notion-version'), '2026-12-01');
   assert.match(w.state.requests.find((q) => q.url.includes('/markdown'))!.url, /markdown_version=v2/);
@@ -128,12 +143,12 @@ test('삭제 보호: 장애나 빈 응답으로는 어떤 글도 지워지지 �
     ['DB 연결 해제', () => w.error(404, 'object_not_found'), true],
     ['JSON이 아닌 응답', () => new Response('<html>', { status: 200 }), true],
     ['빈 객체', () => w.json({}), true],
-    ['목록만 오류', (u) => (u.endsWith('/query') ? w.error(503, 'service_unavailable') : undefined), true],
-    ['불완전한 목록', (u) => (u.endsWith('/query') ? w.json({ object: 'list', results: [], has_more: false, next_cursor: null, request_status: { type: 'incomplete' } }) : undefined), true],
-    ['빈 목록인데 글은 발행 상태', (u) => (u.endsWith('/query') ? empty() : undefined), false],
-    ['빈 목록에 개별 조회 404', (u) => (u.endsWith('/query') ? empty() : u.includes('/pages/') ? w.error(404, 'object_not_found') : undefined), false],
-    ['빈 목록에 개별 조회 500', (u) => (u.endsWith('/query') ? empty() : u.includes('/pages/') ? w.error(500, 'internal_server_error') : undefined), false],
-    ['빈 목록에 속성 없는 글', (u) => (u.endsWith('/query') ? empty() : u.includes('/pages/') ? w.json({ object: 'page', id: id(1), properties: {} }) : undefined), false],
+    ['목록만 오류', (u) => (u.includes('/query') ? w.error(503, 'service_unavailable') : undefined), true],
+    ['불완전한 목록', (u) => (u.includes('/query') ? w.json({ object: 'list', results: [], has_more: false, next_cursor: null, request_status: { type: 'incomplete' } }) : undefined), true],
+    ['빈 목록인데 글은 발행 상태', (u) => (u.includes('/query') ? empty() : undefined), false],
+    ['빈 목록에 개별 조회 404', (u) => (u.includes('/query') ? empty() : u.includes('/pages/') ? w.error(404, 'object_not_found') : undefined), false],
+    ['빈 목록에 개별 조회 500', (u) => (u.includes('/query') ? empty() : u.includes('/pages/') ? w.error(500, 'internal_server_error') : undefined), false],
+    ['빈 목록에 속성 없는 글', (u) => (u.includes('/query') ? empty() : u.includes('/pages/') ? w.json({ object: 'page', id: id(1), properties: {} }) : undefined), false],
     ['본문이 빈 응답', (u) => (u.includes('/markdown') ? w.json({ markdown: '', truncated: false, unknown_block_ids: [] }) : undefined), false],
     ['본문만 오류', (u) => (u.includes('/markdown') ? w.error(500, 'internal_server_error') : undefined), false],
   ];
@@ -276,4 +291,30 @@ test('속성: 카테고리에 맞는 것만 옮기고 틀린 값은 알린다', 
 test('오류 안내에 Notion 응답 원문이 들어가지 않는다', () => {
   assert.match(explain({ code: 'unauthorized', message: 'secret-detail' }), /만료/);
   assert.doesNotMatch(explain({ code: 'x', message: 'secret-detail' }), /secret-detail/);
+});
+
+test('목록에 필요한 속성을 이름으로 요청하고, DB에 없는 선택 속성은 요청하지 않는다', async (t) => {
+  const w = world(t);
+  const { 난이도: _, ...rest } = schema.properties;
+  w.state.schema = { properties: { ...rest, '내가 만든 속성': { type: 'checkbox', checkbox: {} } } };
+  w.state.pages = [{ n: 1, slug: 'one', props: { 대회명: rich('연습 대회') } }];
+  const r = await w.run();
+  assert.deepEqual([r.written, r.failed], [['one'], []]);
+  assert.match(w.text('one'), /contest: "?연습 대회/);
+  const asked = new URL(w.state.requests.find((q) => q.url.includes('/query'))!.url).searchParams.getAll('filter_properties');
+  for (const name of ['제목', 'slug', '상태', '카테고리', '작성일', '요약', '태그', '대표 이미지', '대회명']) assert.ok(asked.includes(name), name);
+  assert.ok(!asked.includes('난이도') && !asked.includes('내가 만든 속성'));
+  assert.match(w.state.logs.join('\n'), /건너뛴 선택 속성: 난이도/);
+});
+
+test('요청한 속성이 오지 않으면 비었다고 하지 않고 멈추며, 기존 글은 그대로다', async (t) => {
+  const w = world(t);
+  w.state.pages = [{ n: 1, slug: 'one' }];
+  await w.run();
+  const before = w.text('one');
+  w.state.intercept = (url) => (url.includes('/query')
+    ? w.json({ object: 'list', results: [{ ...page(w.state.pages[0]!), properties: { 제목: page(w.state.pages[0]!).properties.제목 } }], has_more: false, next_cursor: null })
+    : undefined);
+  await assert.rejects(w.run(), /요청한 속성을 보내지 않았습니다: slug/);
+  assert.equal(w.text('one'), before);
 });

@@ -36,9 +36,9 @@ export async function sync({ api, root, fetchImage, retryDelayMs, allowMassDelet
   const warn = (m: string) => { result.warnings++; log.warn(m); };
   const fail = (name: string, m: string) => { result.failed.push(name); log.error(`${name}: ${m}`); };
 
-  const { statusType, warnings } = checkSchema(await api.getSchema());
+  const { statusType, usable, warnings } = checkSchema(await api.getSchema());
   warnings.forEach(warn);
-  const pages = await api.listPublished(statusType);
+  const pages = await api.listPublished(statusType, usable);
   log.info(`Notion에서 발행 글 ${pages.length}개를 찾았습니다.`);
 
   const local = readLocal(postsDir);
