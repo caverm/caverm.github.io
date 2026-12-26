@@ -1,12 +1,14 @@
 ---
 title: "[webhacking.kr] old-17"
-slug: old17
-published: 2026-11-02
-draft: false
-description: old17 write up
-categoryId: webhacking-kr
-lang: ko
+summary: "webhacking.kr 문제 풀이. 주제: 클라이언트 사이드 검증 취약점"
+category: ctf
+date: 2026-11-02
+tags: ["webhacking.kr"]
+contest: "webhacking.kr"
+field: web
+difficulty: "10점"
 ---
+
 **1. 문제 개요**
 
 플랫폼 : [webhacking.kr](http://webhacking.kr)
@@ -15,13 +17,13 @@ lang: ko
 
 핵심 주제 : 클라이언트 사이드 검증 취약점
 
- 
+ 
 
 2. 문제 분석
 
 문제에 들어가면 무엇인가 입력할 수 있는 form이 존재하는 것을 확인할 수 있습니다.
 
-![](/images/wehacking-kr/old17/mvypswqg-1jng54ju.png)
+![](../../assets/posts/old17/1.png)
 
 3. 풀이 과정
 
@@ -29,7 +31,7 @@ lang: ko
 
 unlock 변수의 값과 form에 입력한 값이 같으면 ?unlock/10페이지로 이동하는 것입니다.
 
- 
+ 
 
 unlock / 10 = 780929.71
 
@@ -50,5 +52,4 @@ function sub(){ if(login.pw.value==unlock){ location.href="?"+unlock/10; } else{
 </script>
 ```
 
-![](/images/wehacking-kr/old17/mvypt1of-6p7eeztz.png)
-
+![](../../assets/posts/old17/2.png)

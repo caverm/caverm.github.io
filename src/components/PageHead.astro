@@ -1,0 +1,10 @@
+---
+import type { CategoryId } from '../lib/site.ts';
+interface Props { title: string; description?: string; category?: CategoryId }
+const { title, description, category } = Astro.props;
+---
+<header class:list={['cover', 'small', category]}>
+  <h1>{category ? <span class="hl">{title}</span> : title}</h1>
+  {description && <p>{description}</p>}
+  <slot />
+</header>

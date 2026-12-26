@@ -1,13 +1,14 @@
 ---
 title: "[webhacking.kr] old-39"
-slug: old39
-published: 2026-11-11
-draft: false
-description: |
-  old39 write up 
-categoryId: webhacking-kr
-lang: ko
+summary: "webhacking.kr 문제 풀이. 주제: 필터 우회를 통한 db조회"
+category: ctf
+date: 2026-11-11
+tags: ["webhacking.kr"]
+contest: "webhacking.kr"
+field: web
+difficulty: "10점"
 ---
+
 ## 1. 문제 개요
 
 플랫폼 : [webhacking.kr](http://webhacking.kr)
@@ -74,4 +75,3 @@ select 1 from member where length(id)<14 and id='admin         '
 - 닫는 싱글 쿼트(`'`)가 정상적으로 삽입되어 쿼리 문법 오류가 해결된다.
 - MySQL의 후행 공백 무시 특성에 의해 `id='1'`(또는 `id='admin'`)과 동일하게 비교가 수행된다.
 - 해당 레코드의 원본 `id` 길이는 14 미만이므로 `length(id)<14` 조건도 통과하여 `$result[0]`에 `1`이 반환되고 문제가 해결된다.
-

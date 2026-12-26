@@ -1,12 +1,14 @@
 ---
 title: "[webhacking.kr] old-14"
-slug: old14
-published: 2026-11-12
-draft: false
-description: "old14 write up "
-categoryId: webhacking-kr
-lang: ko
+summary: "webhacking.kr 문제 풀이. 주제: JS 코드 분석"
+category: ctf
+date: 2026-11-12
+tags: ["webhacking.kr"]
+contest: "webhacking.kr"
+field: web
+difficulty: "10점"
 ---
+
 ## 1. 문제 개요
 
 플랫폼 : [webhacking.kr](http://webhacking.kr) 

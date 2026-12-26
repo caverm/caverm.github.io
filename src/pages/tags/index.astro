@@ -1,0 +1,21 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import PostIndex from '../../components/PostIndex.astro';
+import { getPosts, getTags } from '../../lib/posts.ts';
+const LIMIT = 6;
+const tags = getTags(await getPosts());
+---
+<Base title="태그">
+  <PageHead title="태그" />
+  {tags.length === 0 && <p>아직 태그가 없습니다.</p>}
+  {tags.map(({ slug, name, posts }) => (
+    <section class="unit">
+      <div class="side"><h2><a href={`/tags/${slug}/`}>{name}</a></h2></div>
+      <div>
+        <PostIndex posts={posts.slice(0, LIMIT)} />
+        {posts.length > LIMIT && <p class="more"><a href={`/tags/${slug}/`}>{name} {posts.length}개 모두 보기</a></p>}
+      </div>
+    </section>
+  ))}
+</Base>

@@ -1,12 +1,14 @@
 ---
 title: "[webhacking.kr] old-38"
-slug: old38
-published: 2026-11-11
-draft: false
-description: "old38 write up "
-categoryId: webhacking-kr
-lang: ko
+summary: "webhacking.kr 문제 풀이. 주제: LOG INJECTION"
+category: ctf
+date: 2026-11-11
+tags: ["webhacking.kr"]
+contest: "webhacking.kr"
+field: web
+difficulty: "10점"
 ---
+
 ## 1. 문제 개요
 
 플랫폼 : [webhacking.kr](http://webhacking.kr)

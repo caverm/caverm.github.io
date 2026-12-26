@@ -1,0 +1,8 @@
+---
+import Base from '../../layouts/Base.astro';
+import MonthUnits from '../../components/MonthUnits.astro';
+import PageHead from '../../components/PageHead.astro';
+import { getPosts } from '../../lib/posts.ts';
+const posts = await getPosts();
+---
+<Base title="글"><PageHead title="글" description={`모두 ${posts.length}개`} /><MonthUnits posts={posts} /></Base>

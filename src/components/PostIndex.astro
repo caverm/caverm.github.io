@@ -1,0 +1,22 @@
+---
+/** 차례 모양의 글 목록 */
+import { dotDate, formatDate, isoDate, postUrl, type Post } from '../lib/posts.ts';
+interface Props { posts: Post[]; incident?: boolean }
+const { posts, incident = false } = Astro.props;
+/** 사고 동향 목록에서 거를 때 쓰는 값 */
+const data = ({ data: d }: Post) => incident && {
+  'data-year': d.incidentDate?.getUTCFullYear() ?? '', 'data-industry': d.industry ?? '', 'data-types': JSON.stringify(d.attackTypes),
+};
+const facts = ({ data: d }: Post) => [d.incidentDate && `${formatDate(d.incidentDate)} 사고`, d.industry, ...d.attackTypes].filter(Boolean).join(', ');
+---
+<ol class="index">
+  {posts.map((post) => (
+    <li {...data(post)}>
+      <h3><a href={postUrl(post)}>{post.data.title}</a>{post.data.sample && <Fragment> <span class="badge">예시</span></Fragment>}</h3>
+      <i aria-hidden="true"></i>
+      <time datetime={isoDate(post.data.date)}>{dotDate(post.data.date)}</time>
+      <p>{post.data.summary}</p>
+      {incident && facts(post) && <p class="about">{facts(post)}</p>}
+    </li>
+  ))}
+</ol>

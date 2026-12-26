@@ -1,0 +1,23 @@
+---
+import { formatDate, isoDate, tagUrl, type Post } from '../lib/posts.ts';
+interface Props { post: Post }
+const d = Astro.props.post.data;
+const date = (v?: Date) => (v ? formatDate(v) : undefined);
+const FIELD = { web: '웹', pwn: '시스템(pwn)', rev: '리버싱', crypto: '암호', forensics: '포렌식', misc: '기타' };
+const rows: Record<string, [string, string | undefined, string?][]> = {
+  ctf: [['대회', d.contest], ['분야', d.field && FIELD[d.field]], ['난이도', d.difficulty], ['도구', d.tools.join(', ')]],
+  news: [['출처', d.source ?? d.sourceUrl, d.sourceUrl], ['원문 날짜', date(d.sourceDate)]],
+  incident: [['사고 시기', date(d.incidentDate)], ['업종', d.industry], ['공격 유형', d.attackTypes.join(', ')], ['관련 CVE', d.cves.join(', ')]],
+  compliance: [['기준', d.standard], ['조항', d.clause], ['기준 시행일', date(d.effectiveDate)]],
+};
+const facts = rows[d.category]!.filter(([, value]) => value);
+---
+<dl class="facts">
+  <div><dt>작성일</dt><dd><time datetime={isoDate(d.date)}>{formatDate(d.date)}</time></dd></div>
+  {facts.map(([label, value, href]) => (
+    <div><dt>{label}</dt><dd>{href ? <a href={href} rel="noopener noreferrer">{value}</a> : value}</dd></div>
+  ))}
+  {d.tags.length > 0 && (
+    <div><dt>태그</dt><dd><ul class="tags">{d.tags.map((t) => <li><a href={tagUrl(t)}>{t}</a></li>)}</ul></dd></div>
+  )}
+</dl>

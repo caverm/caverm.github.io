@@ -1,0 +1,14 @@
+---
+/** 글을 쓴 달로 묶어 보여 준다. */
+import PostIndex from './PostIndex.astro';
+import { byMonth, type Post } from '../lib/posts.ts';
+interface Props { posts: Post[]; incident?: boolean }
+const { posts, incident } = Astro.props;
+---
+{posts.length === 0 && <p>아직 글이 없습니다.</p>}
+{byMonth(posts).map(([month, list]) => (
+  <section class="unit">
+    <div class="side"><h2>{month}</h2></div>
+    <div><PostIndex posts={list} incident={incident} /></div>
+  </section>
+))}

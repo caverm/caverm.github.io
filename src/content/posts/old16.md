@@ -1,12 +1,14 @@
 ---
 title: "[webhacking.kr] old-16"
-slug: old16
-published: 2026-11-12
-draft: false
-description: "old16 write up "
-categoryId: webhacking-kr
-lang: ko
+summary: "webhacking.kr 문제 풀이. 주제: JS 코드 분석"
+category: ctf
+date: 2026-11-12
+tags: ["webhacking.kr"]
+contest: "webhacking.kr"
+field: web
+difficulty: "10점"
 ---
+
 ## 1. 문제 개요
 
 플랫폼 : [webhacking.kr](http://webhacking.kr)
@@ -63,7 +65,7 @@ function kk(x,y){
 
 따라서 별을 움직이는 `100`, `97`, `119`, `115` 조건은 전부 건너뛰고, `cd` 값이 `124`가 되도록 이벤트를 발생시키거나 해당 경로로 바로 이동하면 문제를 해결할 수 있다.
 
-![](/images/wehacking-kr/old16/mwctj07m-efkhttg4.png)
+![](../../assets/posts/old16/1.png)
 
 ## 3. 문제 풀이
 

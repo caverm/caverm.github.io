@@ -1,0 +1,64 @@
+---
+import { SITE, type CategoryId } from '../lib/site.ts';
+import '@fontsource/noto-serif-kr/400.css';
+import '@fontsource/noto-serif-kr/700.css';
+import '@fontsource/gothic-a1/500.css';
+import '@fontsource/gothic-a1/800.css';
+import '@fontsource/source-code-pro/400.css';
+import '../styles/global.css';
+
+interface Props { title?: string; description?: string; type?: 'website' | 'article'; noindex?: boolean; category?: CategoryId; image?: string }
+const { title, description = SITE.description, type = 'website', noindex = false, category, image } = Astro.props;
+const fullTitle = title ? `${title} | ${SITE.title}` : SITE.title;
+const url = new URL(Astro.url.pathname, Astro.site);
+const path = Astro.url.pathname;
+const home = path === '/';
+const nav = [['/posts/', '글'], ['/tags/', '태그'], ['/about/', '소개'], ['/search/', '검색']] as const;
+---
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={url} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta property="og:type" content={type} />
+    <meta property="og:title" content={title ?? SITE.title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={url} />
+    <meta property="og:site_name" content={SITE.title} />
+    <meta property="og:locale" content="ko_KR" />
+    {image && <meta property="og:image" content={new URL(image, Astro.site)} />}
+    <meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
+    <script is:inline src="/theme.js"></script>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="alternate" type="application/rss+xml" title={SITE.title} href="/rss.xml" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+  </head>
+  <body class={category}>
+    <a class="skip" href="#main">본문으로 건너뛰기</a>
+    <header class="site">
+      <div class="in">
+        {!home && <a class="name" href="/">{SITE.title}</a>}
+        <nav aria-label="주 메뉴">
+          {nav.map(([href, label]) => (
+            <a href={href} aria-current={path === href ? 'page' : path.startsWith(href) ? 'true' : undefined}>{label}</a>
+          ))}
+          <button class="theme" type="button">어둡게</button>
+        </nav>
+      </div>
+    </header>
+    <main id="main" tabindex="-1"><slot /></main>
+    <footer class="site">
+      <div class="in">
+        <p>{SITE.author}</p>
+        <p><a href={SITE.github} rel="noopener noreferrer">GitHub</a> <a href="/rss.xml">RSS</a></p>
+      </div>
+    </footer>
+    <p class="sr" id="status" role="status"></p>
+    <script>import '../scripts/site.ts';</script>
+  </body>
+</html>

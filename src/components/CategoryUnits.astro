@@ -1,0 +1,21 @@
+---
+/** 카테고리마다 이름과 최근 글을 보여 준다. */
+import PostIndex from './PostIndex.astro';
+import { CATEGORIES, CATEGORY_IDS } from '../lib/site.ts';
+import { getPosts } from '../lib/posts.ts';
+const LIMIT = 6;
+const all = await getPosts();
+const units = CATEGORY_IDS.map((id) => ({ id, ...CATEGORIES[id], posts: all.filter((p) => p.data.category === id) }));
+---
+{units.map(({ id, name, description, posts }) => (
+  <section class:list={['unit', id]}>
+    <div class="side">
+      <h2><a href={`/categories/${id}/`}><span class="hl">{name}</span></a></h2>
+      <p>{description}</p>
+    </div>
+    <div>
+      {posts.length ? <PostIndex posts={posts.slice(0, LIMIT)} /> : <p>아직 글이 없습니다.</p>}
+      {posts.length > LIMIT && <p class="more"><a href={`/categories/${id}/`}>{name} {posts.length}개 모두 보기</a></p>}
+    </div>
+  </section>
+))}

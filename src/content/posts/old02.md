@@ -1,12 +1,14 @@
 ---
 title: "[webhacking.kr] old-02"
-slug: old02
-published: 2026-11-09
-draft: false
-description: "old02 write up "
-categoryId: webhacking-kr
-lang: ko
+summary: "webhacking.kr 문제 풀이. 주제: blind sql injection"
+category: ctf
+date: 2026-11-09
+tags: ["webhacking.kr"]
+contest: "webhacking.kr"
+field: web
+difficulty: "50점"
 ---
+
 1. 문제 개요
 
 플랫폼 : [webhacking.kr](http://webhacking.kr)
@@ -39,7 +41,7 @@ pass 를 입력하는 form 이 있음을 확인할 수 있다. 다른 단서는 
 
 여기서 추측 가능한 것은 pw를 입력하는 폼이 있으니 sqli 주제라는 것이다. 다음은 쿠키에서 단서를 찾아보자. 
 
-![](/images/wehacking-kr/old-02/mw8s6d5o-gslboct1.png)
+![](../../assets/posts/old02/1.png)
 
 time 이라는 쿠키가 처음 페이지 소스의 시간 정보에 영향을 미치는 것을 추측. time 값을 바꿔보자. 
 
@@ -236,6 +238,6 @@ for i in range(table_number):
 
 위 코드를 돌려 정답을 확인해보자.
 
-![](/images/wehacking-kr/old-02/mw8t2ezi-4ptd5ipv.png)
+![](../../assets/posts/old02/2.png)
 
 이 값을 admin.php 페이지의 form 에 입력하면 문제를 해결할 수 있다.

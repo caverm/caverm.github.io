@@ -1,0 +1,18 @@
+---
+import Base from '../../layouts/Base.astro';
+import IncidentFilter from '../../components/IncidentFilter.astro';
+import MonthUnits from '../../components/MonthUnits.astro';
+import PageHead from '../../components/PageHead.astro';
+import { CATEGORIES, CATEGORY_IDS, type CategoryId } from '../../lib/site.ts';
+import { getPosts } from '../../lib/posts.ts';
+export const getStaticPaths = () => CATEGORY_IDS.map((id) => ({ params: { category: id }, props: { id } }));
+interface Props { id: CategoryId }
+const { id } = Astro.props;
+const { name, description } = CATEGORIES[id];
+const posts = (await getPosts()).filter((p) => p.data.category === id);
+---
+<Base title={name} description={description}>
+  <PageHead title={name} description={description} category={id} />
+  {id === 'incident' && posts.length > 0 && <IncidentFilter posts={posts} />}
+  <MonthUnits posts={posts} incident={id === 'incident'} />
+</Base>

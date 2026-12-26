@@ -1,0 +1,15 @@
+---
+import Base from '../../layouts/Base.astro';
+import MonthUnits from '../../components/MonthUnits.astro';
+import PageHead from '../../components/PageHead.astro';
+import { getPosts, getTags, type Post } from '../../lib/posts.ts';
+export async function getStaticPaths() {
+  return getTags(await getPosts()).map(({ slug, name, posts }) => ({ params: { tag: slug }, props: { name, posts } }));
+}
+interface Props { name: string; posts: Post[] }
+const { name, posts } = Astro.props;
+---
+<Base title={`태그: ${name}`}>
+  <PageHead title={name} description={`이 태그가 붙은 글 ${posts.length}개`} />
+  <MonthUnits posts={posts} />
+</Base>

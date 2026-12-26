@@ -1,0 +1,51 @@
+---
+import { getImage } from 'astro:assets';
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Comments from '../../components/Comments.astro';
+import PostFacts from '../../components/PostFacts.astro';
+import { CATEGORIES } from '../../lib/site.ts';
+import { getPosts, postUrl, type Post } from '../../lib/posts.ts';
+
+export async function getStaticPaths() {
+  // 최신 글부터 정렬돼 있어 뒤 항목이 이전 글이다.
+  return (await getPosts()).map((post, i, all) => ({ params: { slug: post.id }, props: { post, older: all[i + 1], newer: all[i - 1] } }));
+}
+interface Props { post: Post; older?: Post; newer?: Post }
+const { post, older, newer } = Astro.props;
+const { data } = post;
+const { Content, headings } = await render(post);
+// 대표 이미지는 링크를 공유할 때 보이는 그림으로 쓴다.
+const cover = data.cover && (await getImage({ src: data.cover, width: Math.min(1200, data.cover.width), format: 'jpg' }));
+const toc = headings.filter((h) => h.depth <= 3);
+---
+<Base title={data.title} description={data.summary} type="article" noindex={data.sample} category={data.category} image={cover?.src}>
+  <article class="spread">
+    <header>
+      <p class="meta">
+        <a href={`/categories/${data.category}/`}><span class="hl">{CATEGORIES[data.category].name}</span></a>
+        {data.sample && <span class="badge">예시</span>}
+      </p>
+      <h1>{data.title}</h1>
+      <p class="lead">{data.summary}</p>
+    </header>
+    <div class="margin">
+      <PostFacts post={post} />
+      {toc.length > 1 && (
+        <nav class="toc" aria-label="목차">
+          <details open>
+            <summary>목차</summary>
+            <ol>{toc.map((h) => <li class={`d${h.depth}`}><a href={`#${h.slug}`}>{h.text}</a></li>)}</ol>
+          </details>
+        </nav>
+      )}
+    </div>
+    <div class="prose"><Content /></div>
+    <nav class="near" aria-label="이전 글과 다음 글">
+      {older ? <a href={postUrl(older)}><small>이전 글</small>{older.data.title}</a> : <span></span>}
+      {newer ? <a href={postUrl(newer)}><small>다음 글</small>{newer.data.title}</a> : <span></span>}
+    </nav>
+    {!data.sample && <Comments />}
+  </article>
+  <script>import '../../scripts/viewer.ts';</script>
+</Base>

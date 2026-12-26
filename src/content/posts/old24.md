@@ -1,12 +1,14 @@
 ---
-title: "[webhacking.kr] old-24 "
-slug: old24
-published: 2026-11-10
-draft: false
-description: "old24 write up "
-categoryId: webhacking-kr
-lang: ko
+title: "[webhacking.kr] old-24"
+summary: "webhacking.kr 문제 풀이. 주제: 변수 덮어쓰기"
+category: ctf
+date: 2026-11-10
+tags: ["webhacking.kr"]
+contest: "webhacking.kr"
+field: web
+difficulty: "10점"
 ---
+
 ### 1. 문제 개요
 
 플랫폼 : [webhacking.kr](http://webhacking.kr)
@@ -93,7 +95,7 @@ PHP의 슈퍼글로벌 배열인 `$_SERVER`와 `$_COOKIE`에 대해 `extract()` 
 | 단계 | 실행 코드 | 변환 과정 설명 | 변환 결과 (`$ip`) |
 | ------- | --------------------------------------- | ------------------------------------------------------- | ------------------------ |
 | **초기값** | `$ip = htmlspecialchars($REMOTE_ADDR);` | 쿠키로 주입한 초기 문자열 | `112277...00....00....1` |
-| **1단계** | `$ip = str_replace("..",".",$ip);` | `...` $\rightarrow$ `..` / `....` $\rightarrow$ `..` 치환 | `112277..00..00..1` |
+| **1단계** | `$ip = str_replace("..",".",$ip);` | `...` → `..` / `....` → `..` 치환 | `112277..00..00..1` |
 | **2단계** | `$ip = str_replace("12","",$ip);` | `1[12]2` 가운데 `12` 삭제 | `1277..00..00..1` |
 | **3단계** | `$ip = str_replace("7.","",$ip);` | `7[7.].` 가운데 `7.` 삭제 | `127.00..00..1` |
 | **4단계** | `$ip = str_replace("0.","",$ip);` | `0[0.].` 가운데 `0.` 각각 삭제 | `127.0.0.1` |
@@ -109,9 +111,8 @@ PHP의 슈퍼글로벌 배열인 `$_SERVER`와 `$_COOKIE`에 대해 `extract()` 
   - **Name**: `REMOTE_ADDR`
   - **Value**: `112277...00....00....1`
 
-![](/images/wehacking-kr/old24/mwacuzkm-qxgxevm2.png)
+![](../../assets/posts/old24/1.png)
 
 4. 쿠키를 등록한 상태에서 페이지 새로고침(`F5`)을 눌러 변조된 쿠키가 포함된 HTTP 요청을 서버로 전송한다.
 
 문제 해결!
-

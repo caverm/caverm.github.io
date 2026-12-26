@@ -1,25 +1,18 @@
 ---
-
-import { getEntry, render } from "astro:content";
-import Markdown from "@components/misc/Markdown.astro";
-import I18nKey from "../i18n/i18nKey";
-import { i18n } from "../i18n/translation";
-import MainGridLayout from "../layouts/MainGridLayout.astro";
-
-const aboutPost = await getEntry("spec", "about");
-
-if (!aboutPost) {
-	throw new Error("About page content not found");
-}
-
-const { Content } = await render(aboutPost);
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import { SITE } from '../lib/site.ts';
 ---
-<MainGridLayout title={i18n(I18nKey.about)} description={i18n(I18nKey.about)}>
-    <div class="flex w-full rounded-[var(--radius-large)] overflow-hidden relative min-h-32">
-        <div class="card-base z-10 px-9 py-6 relative w-full ">
-            <Markdown class="mt-2">
-                <Content />
-            </Markdown>
-        </div>
-    </div>
-</MainGridLayout>
+<Base title="소개" description={`${SITE.title} 블로그 소개`}>
+  <PageHead title="소개" description={SITE.author} />
+  <div class="spread"><div class="prose">
+    <p>안녕하세요. <strong>caverm</strong>입니다. 이곳에는 보안을 공부하며 배운 것과 생각을 차곡차곡 남깁니다.</p>
+    <h2>이력</h2>
+    <ul>
+      <li>단국대학교 (2022–2026~)</li>
+      <li>화이트햇 스쿨 4기 (2026.6–2026.10~)</li>
+    </ul>
+    <h2>링크</h2>
+    <ul><li><a href={SITE.github} rel="noopener noreferrer">GitHub</a></li></ul>
+  </div></div>
+</Base>

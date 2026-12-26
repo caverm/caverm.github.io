@@ -1,0 +1,26 @@
+---
+/** 사고 동향 글을 연도, 업종, 공격 유형으로 거른다. 글에 실제로 있는 값만 고를 수 있다. */
+import type { Post } from '../lib/posts.ts';
+interface Props { posts: Post[] }
+const { posts } = Astro.props;
+const values = (pick: (post: Post) => (string | undefined)[]) => [...new Set(posts.flatMap(pick).filter((v) => v !== undefined))];
+const ko = (a: string, b: string) => a.localeCompare(b, 'ko');
+const fields = [
+  { name: 'year', label: '사고 연도', options: values((p) => [p.data.incidentDate?.getUTCFullYear().toString()]).sort().reverse(), unit: '년' },
+  { name: 'industry', label: '업종', options: values((p) => [p.data.industry]).sort(ko), unit: '' },
+  { name: 'type', label: '공격 유형', options: values((p) => p.data.attackTypes).sort(ko), unit: '' },
+];
+---
+<form class="filter needs-js" aria-label="사고 동향 거르기">
+  {fields.map(({ name, label, options, unit }) => (
+    <label>{label}
+      <select name={name} autocomplete="off">
+        <option value="">전체</option>
+        {options.map((o) => <option value={o}>{o}{unit}</option>)}
+      </select>
+    </label>
+  ))}
+  <button type="reset">조건 지우기</button>
+  <p id="filter-note" role="status"></p>
+</form>
+<script>import '../scripts/filter.ts';</script>

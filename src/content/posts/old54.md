@@ -1,12 +1,14 @@
 ---
 title: "[webhacking.kr] old-54"
-slug: old54
-published: 2026-11-02
-draft: false
-description: old54 write up
-categoryId: webhacking-kr
-lang: ko
+summary: "webhacking.kr 문제 풀이. 주제: JS 함수 오버라이딩을 통한 DOM 객체 수정"
+category: ctf
+date: 2026-11-02
+tags: ["webhacking.kr"]
+contest: "webhacking.kr"
+field: web
+difficulty: "10점"
 ---
+
 1. 문제 개요
 
 플랫폼 : [webhacking.kr](http://webhacking.kr)
@@ -21,7 +23,7 @@ lang: ko
 
 플래그 값들이 모조리 찍힌 후에는 ? 가 찍힌 상태이다. 
 
-![](/images/wehacking-kr/old-54/mvyqpqy4-0dk87og7.png)
+![](../../assets/posts/old54/1.png)
 
 플래그 값들을 찍는 코드를 확인하기 위해 개발자도구(F12) 를 열어 코드를 확인한다. 
 
@@ -92,7 +94,7 @@ function answer(i){
 setTimeout("answer(0)",1000);
 ```
 
-![](/images/wehacking-kr/old-54/mvyqptqe-5rd705r9.png)
+![](../../assets/posts/old54/2.png)
 
 문제 해결!
 
@@ -102,5 +104,4 @@ setTimeout("answer(0)",1000);
 
 이를 통해 한글자씩 flag를 획득할 수도 있다.
 
-![](/images/wehacking-kr/old-54/mvyr6rwe-v84a97y4.png)
-
+![](../../assets/posts/old54/3.png)

@@ -1,0 +1,9 @@
+---
+import Base from '../layouts/Base.astro';
+import CategoryUnits from '../components/CategoryUnits.astro';
+import { SITE } from '../lib/site.ts';
+---
+<Base>
+  <header class="cover"><h1>{SITE.title}</h1><p>{SITE.description}</p></header>
+  <CategoryUnits />
+</Base>

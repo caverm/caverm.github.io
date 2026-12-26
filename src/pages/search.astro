@@ -1,0 +1,18 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+---
+<Base title="검색" noindex>
+  <PageHead title="검색">
+    <noscript><p>검색은 브라우저에서 자바스크립트를 켜야 쓸 수 있습니다.</p></noscript>
+    <form class="search needs-js" role="search">
+      <label for="q">검색어</label>
+      <input id="q" name="q" type="search" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" autofocus />
+    </form>
+  </PageHead>
+  <section class="results" aria-label="검색 결과">
+    <p id="result-note"></p>
+    <ol class="index" id="results"></ol>
+  </section>
+  <script>import '../scripts/search.ts';</script>
+</Base>

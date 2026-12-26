@@ -1,0 +1,118 @@
+name: 블로그 배포
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 21 * * *' # 매일 06:17(한국 시간). GitHub 사정으로 늦어질 수 있다.
+  workflow_dispatch:
+    inputs:
+      allow_mass_delete:
+        description: 대량 삭제 허용 (글을 한꺼번에 많이 내릴 때만)
+        type: boolean
+        default: false
+
+# 작업마다 필요한 권한만 따로 준다.
+permissions: {}
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  # Notion 토큰과 저장소 쓰기 권한은 이 작업에만 있다.
+  # 코드를 푸시했을 때나 Notion을 아직 연결하지 않았을 때는 건너뛴다.
+  sync:
+    name: Notion 동기화
+    if: github.event_name != 'push' && github.ref == 'refs/heads/main' && vars.NOTION_DATA_SOURCE_ID != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+      failed: ${{ steps.sync.outputs.failed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: 발행 글 가져오기
+        id: sync
+        run: node scripts/notion/run.ts
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          NOTION_DATA_SOURCE_ID: ${{ vars.NOTION_DATA_SOURCE_ID }}
+          ALLOW_MASS_DELETE: ${{ inputs.allow_mass_delete }}
+      - name: 바뀐 글과 이미지 커밋
+        id: commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p src/content/posts src/assets/posts
+          git add --all -- src/content/posts src/assets/posts
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit --quiet -m '글: Notion 동기화'
+            git -c credential.helper='!f() { echo username=x-access-token; echo "password=$GH_TOKEN"; }; f' push --quiet origin HEAD:main
+          fi
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  # 동기화가 실패하면 실행하지 않는다. 지금 사이트가 그대로 유지된다.
+  build:
+    name: 테스트와 빌드
+    needs: sync
+    if: ${{ !cancelled() && (needs.sync.result == 'success' || needs.sync.result == 'skipped') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.sync.outputs.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: dist
+
+  deploy:
+    name: GitHub Pages 배포
+    needs: build
+    if: ${{ !cancelled() && needs.build.result == 'success' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  # 일부 글만 실패해도 나머지는 배포하고, 마지막에 실패로 표시해 알림 메일이 가게 한다.
+  report:
+    name: 실패한 글 알림
+    needs: [sync, deploy]
+    if: ${{ !cancelled() && needs.sync.result == 'success' && needs.sync.outputs.failed != '0' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - run: |
+          echo '::error::가져오지 못한 글이 있습니다. "Notion 동기화" 작업의 요약에서 원인을 확인하세요.'
+          exit 1
