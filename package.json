@@ -20,7 +20,7 @@
     "@fontsource/noto-serif-kr": "6.0.0",
     "@fontsource/source-code-pro": "6.0.0",
     "@notionhq/client": "5.35.2",
-    "astro": "7.5.3",
+    "astro": "7.5.5",
     "sharp": "0.35.6",
     "temml": "0.14.1"
   },
